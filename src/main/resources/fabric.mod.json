@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "dungeonprofittracker",
+  "version": "${version}",
+  "name": "Dungeon Profit Tracker",
+  "description": "Track drops, chest costs, and profit separately for every Hypixel SkyBlock dungeon floor.",
+  "authors": ["Ninjachicken784"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.dungeonprofit.tracker.DungeonProfitTrackerClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
+

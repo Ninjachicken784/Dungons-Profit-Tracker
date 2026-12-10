@@ -62,7 +62,7 @@ public final class ChestTracker {
 	private ChestTracker() { }
 
 	private record Reward(String id, int amount) { }
-	private record Snapshot(long cost, List<Reward> rewards) { }
+	private record Snapshot(long cost, boolean usesKey, List<Reward> rewards) { }
 
 	public static void register() {
 		loadItemIds();
@@ -126,10 +126,12 @@ public final class ChestTracker {
 		var slots = screen.getMenu().slots;
 		if (slots.size() < 54) return; // chest rows plus player inventory
 		long cost = -1;
+		boolean usesKey = false;
 		for (int index = 0; index < slots.size() - 36; index++) {
 			ItemStack stack = slots.get(index).getItem();
 			if (!stack.isEmpty() && clean(stack.getHoverName().getString()).equals("Open Reward Chest")) {
 				cost = readCost(stack);
+				usesKey = needsKey(stack);
 			}
 		}
 		if (cost < 0) return;
@@ -150,10 +152,9 @@ public final class ChestTracker {
 		Snapshot old = SNAPSHOTS.get(type);
 		// The same chest showing other loot can only mean it was rerolled.
 		if (old != null && !old.rewards().equals(rewards)) {
-			TrackerData.addKismet(floor());
-			tell("Kismet reroll counted");
+			chargeKismet(floor());
 		}
-		SNAPSHOTS.put(type, new Snapshot(cost, rewards));
+		SNAPSHOTS.put(type, new Snapshot(cost, usesKey, rewards));
 	}
 
 	private static long readCost(ItemStack button) {
@@ -166,6 +167,35 @@ public final class ChestTracker {
 			if (text.equals("FREE")) return 0;
 		}
 		return -1;
+	}
+
+	private static boolean needsKey(ItemStack button) {
+		ItemLore lore = button.get(DataComponents.LORE);
+		return lore != null && lore.lines().stream()
+			.anyMatch(line -> clean(line.getString()).contains("Dungeon Chest Key"));
+	}
+
+	private static void chargeKismet(String floor) {
+		TrackerData.addKismet(floor);
+		PriceService.lookup("KISMET_FEATHER").whenComplete((quote, error) -> Minecraft.getInstance().execute(() -> {
+			if (quote == null) {
+				tell("Kismet counted, but no price was found");
+				return;
+			}
+			TrackerData.addKismetCost(floor, quote.unitPrice());
+			tell("Kismet reroll: -" + compact(quote.unitPrice()));
+		}));
+	}
+
+	private static void chargeKey(String floor) {
+		PriceService.lookup("DUNGEON_CHEST_KEY").whenComplete((quote, error) -> Minecraft.getInstance().execute(() -> {
+			if (quote == null) {
+				tell("No price was found for the Dungeon Chest Key");
+				return;
+			}
+			TrackerData.addKeyCost(floor, quote.unitPrice());
+			tell("Dungeon Chest Key: -" + compact(quote.unitPrice()));
+		}));
 	}
 
 	private static Reward readReward(ItemStack stack) {
@@ -237,6 +267,7 @@ public final class ChestTracker {
 		String floor = floor();
 		TrackerData.addChest(floor, chest.cost());
 		tell(floor + " " + type + " chest: -" + compact(chest.cost()));
+		if (chest.usesKey()) chargeKey(floor);
 		for (Reward reward : chest.rewards()) {
 			PriceService.lookup(reward.id()).whenComplete((quote, error) -> Minecraft.getInstance().execute(() -> {
 				long value = quote == null ? 0 : quote.unitPrice() * reward.amount();
@@ -284,7 +315,7 @@ public final class ChestTracker {
 		row(graphics, "Runs", Long.toString(stats.runs), x, y + 20, 0xFFFFFFFF);
 		row(graphics, "Avg profit", compact(stats.averageProfit()), x, y + 30, 0xFF55FFFF);
 		row(graphics, "Chests", Long.toString(stats.chests), x, y + 40, 0xFFFFFFFF);
-		row(graphics, "Kismets", Long.toString(stats.kismets), x, y + 50, 0xFFFF55FF);
+		row(graphics, "Kismets", stats.kismets + (stats.totalKismetCost > 0 ? " (-" + compact(stats.totalKismetCost) + ")" : ""), x, y + 50, 0xFFFF55FF);
 	}
 
 	private static void row(GuiGraphicsExtractor graphics, String label, String value, int x, int y, int color) {

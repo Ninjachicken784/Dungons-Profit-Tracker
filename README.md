@@ -14,7 +14,7 @@ Profit for a run is the saved drop value minus that run's chest cost. Average pr
 ## Automatic tracking
 
 - Open a dungeon reward chest (at the end of a run or at Croesus). When Hypixel prints the `CHEST REWARDS` message, the mod records the cost, the items and their value, and one chest.
-- A chest whose loot changes counts as one Kismet reroll. The Kismet's price is not subtracted from profit.
+- A chest whose loot changes counts as one Kismet reroll. The Kismet's price is subtracted from profit, and so is a Dungeon Chest Key when a chest needs one.
 - A run is counted when the `Team Score` line appears at the end of a dungeon.
 - The panel in the top-left corner shows the current floor. `/dpt hud` hides or shows it.
 

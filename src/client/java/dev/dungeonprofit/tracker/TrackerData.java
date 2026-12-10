@@ -115,6 +115,21 @@ public final class TrackerData {
 		save();
 	}
 
+	public static void addKismetCost(String floor, long price) {
+		FloorStats stats = store.floors.get(floor);
+		stats.totalKismetCost += price;
+		stats.totalProfit -= price;
+		save();
+	}
+
+	// A key is part of what the chest cost, so it goes into the chest total.
+	public static void addKeyCost(String floor, long price) {
+		FloorStats stats = store.floors.get(floor);
+		stats.totalChestCost += price;
+		stats.totalProfit -= price;
+		save();
+	}
+
 	public static void addRun(String floor) {
 		store.floors.get(floor).runs++;
 		save();
@@ -144,6 +159,7 @@ public final class TrackerData {
 		public long runs;
 		public long chests;
 		public long kismets;
+		public long totalKismetCost;
 		public long totalChestCost;
 		public long totalDropValue;
 		public long totalProfit;

@@ -91,6 +91,42 @@ public final class TrackerData {
 		save();
 	}
 
+	// Automatic tracking. Each call names its floor because prices arrive after a short delay.
+	public static void addChest(String floor, long cost) {
+		FloorStats stats = store.floors.get(floor);
+		stats.chests++;
+		stats.totalChestCost += cost;
+		stats.totalProfit -= cost;
+		save();
+	}
+
+	public static void addLoot(String floor, String itemTag, long amount, long value) {
+		FloorStats stats = store.floors.get(floor);
+		DropTotal total = stats.drops.computeIfAbsent(itemTag, ignored -> new DropTotal());
+		total.amount += amount;
+		total.value += value;
+		stats.totalDropValue += value;
+		stats.totalProfit += value;
+		save();
+	}
+
+	public static void addKismet(String floor) {
+		store.floors.get(floor).kismets++;
+		save();
+	}
+
+	public static void addRun(String floor) {
+		store.floors.get(floor).runs++;
+		save();
+	}
+
+	public static boolean hudVisible() { return !store.hudHidden; }
+
+	public static void toggleHud() {
+		store.hudHidden = !store.hudHidden;
+		save();
+	}
+
 	public static void clearCurrentRun() {
 		FloorStats stats = current();
 		stats.currentChestCost = 0;
@@ -100,11 +136,14 @@ public final class TrackerData {
 
 	public static final class Store {
 		public String selectedFloor = "F7";
+		public boolean hudHidden;
 		public Map<String, FloorStats> floors = new LinkedHashMap<>();
 	}
 
 	public static final class FloorStats {
 		public long runs;
+		public long chests;
+		public long kismets;
 		public long totalChestCost;
 		public long totalDropValue;
 		public long totalProfit;

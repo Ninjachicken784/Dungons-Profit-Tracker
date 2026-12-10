@@ -11,11 +11,16 @@ public final class DungeonProfitTrackerClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		TrackerData.load();
 		PriceService.start();
+		ChestTracker.register();
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
 			dispatcher.register(ClientCommands.literal("dpt")
 				.executes(context -> openTracker())
 				.then(ClientCommands.literal("open").executes(context -> openTracker()))
+				.then(ClientCommands.literal("hud").executes(context -> {
+					TrackerData.toggleHud();
+					return 1;
+				}))
 				.then(ClientCommands.literal("floor")
 					.then(ClientCommands.argument("floor", StringArgumentType.word())
 						.executes(context -> {

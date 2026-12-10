@@ -11,7 +11,15 @@ A client-side Fabric mod for Hypixel SkyBlock on Minecraft Java 26.2.
 
 Profit for a run is the saved drop value minus that run's chest cost. Average profit is total profit divided by completed runs.
 
+## Automatic tracking
+
+- Open a dungeon reward chest (at the end of a run or at Croesus). When Hypixel prints the `CHEST REWARDS` message, the mod records the cost, the items and their value, and one chest.
+- A chest whose loot changes counts as one Kismet reroll. The Kismet's price is not subtracted from profit.
+- A run is counted when the `Team Score` line appears at the end of a dungeon.
+- The panel in the top-left corner shows the current floor. `/dpt hud` hides or shows it.
+
 ## Use
+
 
 Run `/dpt` in chat to open the tracker. Select a floor with the arrows. Enter chest cost and save it, add drops by SkyBlock item ID and quantity, then choose **Complete run**. The item price field is optional; leave it blank to look up the current price.
 

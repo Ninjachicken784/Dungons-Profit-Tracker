@@ -75,48 +75,48 @@ public final class TrackerScreen extends Screen {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		int center = width / 2;
 		TrackerData.FloorStats stats = TrackerData.current();
-		graphics.centeredText(font, "Dungeon Profit Tracker", center, 8, 0xFFFFFF);
-		graphics.centeredText(font, TrackerData.selectedFloor(), center, 33, 0xFFFF55);
-		graphics.text(font, "Runs: " + stats.runs, center - 156, 57, 0xFFFFFF);
-		graphics.text(font, "Total profit: " + coins(stats.totalProfit), center - 65, 57, 0x55FF55);
-		graphics.text(font, "Avg/run: " + coins(stats.averageProfit()), center + 74, 57, 0x55FFFF);
-		graphics.text(font, "Drops: " + coins(stats.totalDropValue), center - 156, 73, 0xFFFFFF);
-		graphics.text(font, "Chest costs: " + coins(stats.totalChestCost), center + 20, 73, 0xFFFFFF);
+		graphics.centeredText(font, "Dungeon Profit Tracker", center, 8, 0xFFFFFFFF);
+		graphics.centeredText(font, TrackerData.selectedFloor(), center, 33, 0xFFFFFF55);
+		graphics.text(font, "Runs: " + stats.runs, center - 156, 57, 0xFFFFFFFF);
+		graphics.text(font, "Total profit: " + coins(stats.totalProfit), center - 65, 57, 0xFF55FF55);
+		graphics.text(font, "Avg/run: " + coins(stats.averageProfit()), center + 74, 57, 0xFF55FFFF);
+		graphics.text(font, "Drops: " + coins(stats.totalDropValue), center - 156, 73, 0xFFFFFFFF);
+		graphics.text(font, "Chest costs: " + coins(stats.totalChestCost), center + 20, 73, 0xFFFFFFFF);
 		graphics.text(font, "This run  |  Drops: " + coins(stats.currentDropValue())
 			+ "   Chest: " + coins(stats.currentChestCost) + "   Profit: " + coins(stats.currentProfit()),
-			center - 156, 102, stats.currentProfit() >= 0 ? 0x55FF55 : 0xFF5555);
-		graphics.text(font, "Chest cost", center - 160, 119, 0xAAAAAA);
-		graphics.text(font, "Item ID", center - 160, 160, 0xAAAAAA);
-		graphics.text(font, "Qty", center - 13, 160, 0xAAAAAA);
-		graphics.text(font, "Manual price (optional)", center + 30, 160, 0xAAAAAA);
-		graphics.text(font, "Drops in this run", center - 156, 232, 0xFFFFFF);
+			center - 156, 102, stats.currentProfit() >= 0 ? 0xFF55FF55 : 0xFFFF5555);
+		graphics.text(font, "Chest cost", center - 160, 119, 0xFFAAAAAA);
+		graphics.text(font, "Item ID", center - 160, 160, 0xFFAAAAAA);
+		graphics.text(font, "Qty", center - 13, 160, 0xFFAAAAAA);
+		graphics.text(font, "Manual price (optional)", center + 30, 160, 0xFFAAAAAA);
+		graphics.text(font, "Drops in this run", center - 156, 232, 0xFFFFFFFF);
 		int y = 247;
 		int shown = 0;
 		for (var entry : stats.currentDrops.entrySet()) {
 			if (shown++ == 4 || y > height - 90) break;
 			TrackerData.Drop drop = entry.getValue();
 			graphics.text(font, entry.getKey() + " x" + drop.amount + "  @ "
-				+ coins(drop.unitPrice) + "  = " + coins(drop.unitPrice * drop.amount), center - 156, y, 0xDDDDDD);
+				+ coins(drop.unitPrice) + "  = " + coins(drop.unitPrice * drop.amount), center - 156, y, 0xFFDDDDDD);
 			y += 13;
 		}
 		if (stats.currentDrops.isEmpty()) {
-			graphics.text(font, "None yet. Add drops above, then complete the run.", center - 156, y, 0x999999);
+			graphics.text(font, "None yet. Add drops above, then complete the run.", center - 156, y, 0xFF999999);
 			y += 13;
 		}
 		y = 318;
 		int totalPages = Math.max(1, (stats.drops.size() + DROP_PAGE_SIZE - 1) / DROP_PAGE_SIZE);
 		graphics.text(font, "All-time drops for " + TrackerData.selectedFloor() + "  (" + (dropPage + 1)
-			+ "/" + totalPages + ")", center - 156, 304, 0xFFFFFF);
+			+ "/" + totalPages + ")", center - 156, 304, 0xFFFFFFFF);
 		var allDrops = new ArrayList<>(stats.drops.entrySet());
 		int firstDrop = dropPage * DROP_PAGE_SIZE;
 		for (int index = firstDrop; index < Math.min(allDrops.size(), firstDrop + DROP_PAGE_SIZE) && y <= height - 32; index++) {
 			Map.Entry<String, TrackerData.DropTotal> entry = allDrops.get(index);
 			TrackerData.DropTotal drop = entry.getValue();
 			graphics.text(font, entry.getKey() + " x" + drop.amount + "  |  value " + coins(drop.value),
-				center - 156, y, 0xBBBBBB);
+				center - 156, y, 0xFFBBBBBB);
 			y += 13;
 		}
-		graphics.centeredText(font, status, center, height - 16, 0xAAAAAA);
+		graphics.centeredText(font, status, center, height - 16, 0xFFAAAAAA);
 	}
 
 	private void changeFloor(int direction) {

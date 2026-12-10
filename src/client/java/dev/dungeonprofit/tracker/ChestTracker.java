@@ -279,7 +279,16 @@ public final class ChestTracker {
 		}
 	}
 
-	private static final int PANEL_WIDTH = 180;
+	// Layout and colours are taken from the user's picture. Its white background is not drawn.
+	private static final int PANEL_WIDTH = 216;
+	private static final int ROW = 13;
+	private static final int TITLE_COLOR = 0xFF010101;
+	private static final int LABEL_COLOR = 0xFF333333;
+	private static final int VALUE_COLOR = 0xFF257824;
+	private static final int COST_COLOR = 0xFFAE2223;
+	private static final int KISMET_COLOR = 0xFFA2225B;
+	private static final int PROFIT_COLOR = 0xFF277D24;
+	private static final int AVG_COLOR = 0xFF227366;
 
 	private static void drawPanel(GuiGraphicsExtractor graphics) {
 		if (!TrackerData.hudVisible()) return;
@@ -292,59 +301,60 @@ public final class ChestTracker {
 		int right = left + PANEL_WIDTH;
 		int y = 6;
 
-		// No background, box or lines: only shadowed text.
-		graphics.centeredText(font, "§l" + TrackerData.selectedFloor(), left + PANEL_WIDTH / 2, y, 0xFFFFFFFF);
-		y += 17;
+		String title = "§l" + TrackerData.selectedFloor();
+		draw(graphics, title, left + (PANEL_WIDTH - font.width(title)) / 2, y, TITLE_COLOR);
+		y += 22;
 
 		if (shown == 0) {
-			graphics.text(font, "No drops yet", left, y, 0xFFAAAAAA);
-			y += 11;
+			draw(graphics, "No drops yet", left, y, LABEL_COLOR);
+			y += ROW;
 		}
 		for (int index = 0; index < shown; index++) {
 			var drop = drops.get(index);
 			String value = compact(drop.getValue().value);
 			String amount = " x" + drop.getValue().amount;
-			// The most valuable drop is shown in bold.
 			String bold = index == 0 ? "§l" : "";
 			String name = font.plainSubstrByWidth(pretty(drop.getKey()),
-				PANEL_WIDTH - font.width(value) - font.width(amount) - 12);
-			int color = rarityColor(drop.getKey());
-			graphics.text(font, bold + name, left, y, color);
-			graphics.text(font, amount, left + font.width(bold + name), y, color);
-			right(graphics, value, right, y, 0xFF4FD04F);
-			y += 11;
+				PANEL_WIDTH - font.width(value) - font.width(amount) - 24);
+			int color = nameColor(drop.getKey());
+			draw(graphics, bold + name, left, y, color);
+			draw(graphics, amount, left + font.width(bold + name), y, color);
+			right(graphics, value, right, y, VALUE_COLOR);
+			y += ROW;
 		}
 
 		y += 8;
-		row(graphics, "Chests", Long.toString(stats.chests), left, right, y, 0xFFFFFFFF);
-		row(graphics, "Chest cost", "§l" + (stats.totalChestCost > 0 ? "-" : "") + compact(stats.totalChestCost), left, right, y + 11, 0xFFE83A3A);
-		row(graphics, "Kismets (" + stats.kismets + ")", (stats.totalKismetCost > 0 ? "-" : "") + compact(stats.totalKismetCost), left, right, y + 22, 0xFFE8457A);
-		row(graphics, "§lProfit", "§l" + compact(stats.totalProfit), left, right, y + 33,
-			stats.totalProfit >= 0 ? 0xFF4FD04F : 0xFFE83A3A);
-		row(graphics, "Avg per run", compact(stats.averageProfit()), left, right, y + 44, 0xFF3CC4AD);
+		row(graphics, "Chests", Long.toString(stats.chests), left, right, y, LABEL_COLOR);
+		row(graphics, "Chest cost", "§l" + (stats.totalChestCost > 0 ? "-" : "") + compact(stats.totalChestCost), left, right, y + ROW, COST_COLOR);
+		row(graphics, "Kismets (" + stats.kismets + ")", (stats.totalKismetCost > 0 ? "-" : "") + compact(stats.totalKismetCost), left, right, y + 2 * ROW, KISMET_COLOR);
+		row(graphics, "§lProfit", "§l" + compact(stats.totalProfit), left, right, y + 3 * ROW,
+			stats.totalProfit >= 0 ? PROFIT_COLOR : COST_COLOR);
+		row(graphics, "Avg per run", compact(stats.averageProfit()), left, right, y + 4 * ROW, AVG_COLOR);
+	}
+
+	private static void draw(GuiGraphicsExtractor graphics, String text, int x, int y, int color) {
+		graphics.text(Minecraft.getInstance().font, text, x, y, color, false);
 	}
 
 	private static void row(GuiGraphicsExtractor graphics, String label, String value, int left, int right, int y, int color) {
-		graphics.text(Minecraft.getInstance().font, label, left, y, 0xFFFFFFFF);
+		draw(graphics, label, left, y, LABEL_COLOR);
 		right(graphics, value, right, y, color);
 	}
 
 	private static void right(GuiGraphicsExtractor graphics, String text, int right, int y, int color) {
-		var font = Minecraft.getInstance().font;
-		graphics.text(font, text, right - font.width(text), y, color);
+		draw(graphics, text, right - Minecraft.getInstance().font.width(text), y, color);
 	}
 
-	/** Same colours SkyBlock uses for item rarities. */
-	private static int rarityColor(String id) {
-		if (id.startsWith("ESSENCE_")) return 0xFFA55CE0;
-		if (id.startsWith("ENCHANTMENT_")) return 0xFF7FD4FF;
+	private static int nameColor(String id) {
+		if (id.equals("FUMING_POTATO_BOOK")) return 0xFFB0347E;
+		if (id.startsWith("ESSENCE_")) return 0xFF6B2F97;
 		return switch (ITEM_TIERS.getOrDefault(id, "COMMON")) {
-			case "UNCOMMON" -> 0xFF55FF55;
-			case "RARE" -> 0xFF5555FF;
-			case "EPIC" -> 0xFFC24BD6;
-			case "LEGENDARY" -> 0xFFFFAA00;
-			case "MYTHIC" -> 0xFFFF55FF;
-			default -> 0xFFFFFFFF;
+			case "UNCOMMON" -> VALUE_COLOR;
+			case "RARE" -> 0xFF2A3F9E;
+			case "EPIC" -> 0xFFBA40BB;
+			case "LEGENDARY" -> 0xFFC8721C;
+			case "MYTHIC" -> 0xFFB0347E;
+			default -> LABEL_COLOR;
 		};
 	}
 

@@ -288,56 +288,44 @@ public final class ChestTracker {
 		var drops = new ArrayList<>(stats.drops.entrySet());
 		drops.sort((a, b) -> Long.compare(b.getValue().value, a.getValue().value));
 		int shown = Math.min(8, drops.size());
-		int x = 6;
+		int left = 6;
+		int right = left + PANEL_WIDTH;
 		int y = 6;
-		int left = x + 7;
-		int right = x + PANEL_WIDTH - 7;
-		int height = 111 + Math.max(1, shown) * 11;
 
-		// Mostly see-through body with a thin gold outline and header line
-		graphics.fill(x, y, x + PANEL_WIDTH, y + height, 0x40000000);
-		graphics.fill(x - 1, y - 1, x + PANEL_WIDTH + 1, y, 0xFFC9962E);
-		graphics.fill(x - 1, y + height, x + PANEL_WIDTH + 1, y + height + 1, 0xFFC9962E);
-		graphics.fill(x - 1, y, x, y + height, 0xFFC9962E);
-		graphics.fill(x + PANEL_WIDTH, y, x + PANEL_WIDTH + 1, y + height, 0xFFC9962E);
-		graphics.fill(left, y + 15, right, y + 16, 0x80C9962E);
-		graphics.text(font, TrackerData.selectedFloor() + " Dungeon Loot", left, y + 4, 0xFFFFD35A);
-		right(graphics, stats.runs + (stats.runs == 1 ? " run" : " runs"), right, y + 4, 0xFFB8B8B8);
-		y += 20;
+		// No background, box or lines: only shadowed text.
+		graphics.centeredText(font, "§l" + TrackerData.selectedFloor(), left + PANEL_WIDTH / 2, y, 0xFFFFFFFF);
+		y += 17;
 
 		if (shown == 0) {
-			graphics.text(font, "No drops yet", left, y, 0xFF8A8F98);
+			graphics.text(font, "No drops yet", left, y, 0xFFAAAAAA);
 			y += 11;
 		}
 		for (int index = 0; index < shown; index++) {
 			var drop = drops.get(index);
 			String value = compact(drop.getValue().value);
 			String amount = " x" + drop.getValue().amount;
+			// The most valuable drop is shown in bold.
+			String bold = index == 0 ? "§l" : "";
 			String name = font.plainSubstrByWidth(pretty(drop.getKey()),
-				right - left - font.width(value) - font.width(amount) - 6);
-			graphics.text(font, name, left, y, rarityColor(drop.getKey()));
-			graphics.text(font, amount, left + font.width(name), y, 0xFF8A8F98);
-			right(graphics, value, right, y, 0xFF6CF08A);
+				PANEL_WIDTH - font.width(value) - font.width(amount) - 12);
+			int color = rarityColor(drop.getKey());
+			graphics.text(font, bold + name, left, y, color);
+			graphics.text(font, amount, left + font.width(bold + name), y, color);
+			right(graphics, value, right, y, 0xFF4FD04F);
 			y += 11;
 		}
 
-		y += 3;
-		graphics.fill(left, y, right, y + 1, 0xFF3A3F4A);
-		y += 5;
+		y += 8;
 		row(graphics, "Chests", Long.toString(stats.chests), left, right, y, 0xFFFFFFFF);
-		row(graphics, "Chest cost", (stats.totalChestCost > 0 ? "-" : "") + compact(stats.totalChestCost), left, right, y + 11, 0xFFFF6B6B);
-		row(graphics, "Kismets (" + stats.kismets + ")", (stats.totalKismetCost > 0 ? "-" : "") + compact(stats.totalKismetCost), left, right, y + 22, 0xFFFF7BE5);
-		y += 36;
-
-		boolean gain = stats.totalProfit >= 0;
-		graphics.fill(x + 3, y, x + PANEL_WIDTH - 3, y + 15, gain ? 0x5032C85A : 0x50D83A3A);
-		row(graphics, "Profit", compact(stats.totalProfit), left, right, y + 4, gain ? 0xFF6CF08A : 0xFFFF6B6B);
-		y += 20;
-		row(graphics, "Avg per run", compact(stats.averageProfit()), left, right, y, 0xFF6FE3F5);
+		row(graphics, "Chest cost", "§l" + (stats.totalChestCost > 0 ? "-" : "") + compact(stats.totalChestCost), left, right, y + 11, 0xFFE83A3A);
+		row(graphics, "Kismets (" + stats.kismets + ")", (stats.totalKismetCost > 0 ? "-" : "") + compact(stats.totalKismetCost), left, right, y + 22, 0xFFE8457A);
+		row(graphics, "§lProfit", "§l" + compact(stats.totalProfit), left, right, y + 33,
+			stats.totalProfit >= 0 ? 0xFF4FD04F : 0xFFE83A3A);
+		row(graphics, "Avg per run", compact(stats.averageProfit()), left, right, y + 44, 0xFF3CC4AD);
 	}
 
 	private static void row(GuiGraphicsExtractor graphics, String label, String value, int left, int right, int y, int color) {
-		graphics.text(Minecraft.getInstance().font, label, left, y, 0xFFB8B8B8);
+		graphics.text(Minecraft.getInstance().font, label, left, y, 0xFFFFFFFF);
 		right(graphics, value, right, y, color);
 	}
 
@@ -348,7 +336,7 @@ public final class ChestTracker {
 
 	/** Same colours SkyBlock uses for item rarities. */
 	private static int rarityColor(String id) {
-		if (id.startsWith("ESSENCE_")) return 0xFFD9A6FF;
+		if (id.startsWith("ESSENCE_")) return 0xFFA55CE0;
 		if (id.startsWith("ENCHANTMENT_")) return 0xFF7FD4FF;
 		return switch (ITEM_TIERS.getOrDefault(id, "COMMON")) {
 			case "UNCOMMON" -> 0xFF55FF55;

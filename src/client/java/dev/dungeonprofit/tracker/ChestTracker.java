@@ -50,6 +50,7 @@ public final class ChestTracker {
 	private static final String ITEMS_URL = "https://api.hypixel.net/v2/resources/skyblock/items";
 
 	private static final Map<String, String> ITEM_IDS = new ConcurrentHashMap<>();
+	private static final Map<String, String> ITEM_TIERS = new ConcurrentHashMap<>();
 	/** Last fully loaded view of each chest type, keyed by "WOOD", "GOLD", ... */
 	private static final Map<String, Snapshot> SNAPSHOTS = new HashMap<>();
 	private static String sidebarFloor;
@@ -278,6 +279,8 @@ public final class ChestTracker {
 		}
 	}
 
+	private static final int PANEL_WIDTH = 180;
+
 	private static void drawPanel(GuiGraphicsExtractor graphics) {
 		if (!TrackerData.hudVisible()) return;
 		var font = Minecraft.getInstance().font;
@@ -287,41 +290,71 @@ public final class ChestTracker {
 		int shown = Math.min(8, drops.size());
 		int x = 6;
 		int y = 6;
-		int width = 160;
-		int height = 91 + Math.max(1, shown) * 10;
-		graphics.fill(x - 3, y - 3, x + width, y + height, 0x90000000);
-		graphics.centeredText(font, TrackerData.selectedFloor(), x + width / 2, y, 0xFFFFFF55);
-		y += 11;
-		graphics.fill(x, y, x + width - 4, y + 1, 0xFFAAAAAA);
-		y += 4;
+		int left = x + 7;
+		int right = x + PANEL_WIDTH - 7;
+		int height = 111 + Math.max(1, shown) * 11;
+
+		// Gold outline, dark body, header bar
+		graphics.fill(x - 1, y - 1, x + PANEL_WIDTH + 1, y + height + 1, 0xFFC9962E);
+		graphics.fill(x, y, x + PANEL_WIDTH, y + height, 0xE6101218);
+		graphics.fill(x, y, x + PANEL_WIDTH, y + 16, 0xFF2A2314);
+		graphics.text(font, TrackerData.selectedFloor() + " Dungeon Loot", left, y + 4, 0xFFFFD35A);
+		right(graphics, stats.runs + (stats.runs == 1 ? " run" : " runs"), right, y + 4, 0xFFB8B8B8);
+		y += 20;
+
 		if (shown == 0) {
-			graphics.text(font, "No drops yet", x, y, 0xFF999999);
-			y += 10;
+			graphics.text(font, "No drops yet", left, y, 0xFF8A8F98);
+			y += 11;
 		}
 		for (int index = 0; index < shown; index++) {
 			var drop = drops.get(index);
 			String value = compact(drop.getValue().value);
-			String label = font.plainSubstrByWidth(pretty(drop.getKey()) + " x" + drop.getValue().amount,
-				width - 12 - font.width(value));
-			graphics.text(font, label, x, y, 0xFFDDDDDD);
-			graphics.text(font, value, x + width - 4 - font.width(value), y, 0xFF55FF55);
-			y += 10;
+			String amount = " x" + drop.getValue().amount;
+			String name = font.plainSubstrByWidth(pretty(drop.getKey()),
+				right - left - font.width(value) - font.width(amount) - 6);
+			graphics.text(font, name, left, y, rarityColor(drop.getKey()));
+			graphics.text(font, amount, left + font.width(name), y, 0xFF8A8F98);
+			right(graphics, value, right, y, 0xFF6CF08A);
+			y += 11;
 		}
-		y += 2;
-		graphics.fill(x, y, x + width - 4, y + 1, 0xFFAAAAAA);
-		y += 4;
-		row(graphics, "Cost", (stats.totalChestCost > 0 ? "-" : "") + compact(stats.totalChestCost), x, y, 0xFFFF5555);
-		row(graphics, "Profit", compact(stats.totalProfit), x, y + 10, stats.totalProfit >= 0 ? 0xFF55FF55 : 0xFFFF5555);
-		row(graphics, "Runs", Long.toString(stats.runs), x, y + 20, 0xFFFFFFFF);
-		row(graphics, "Avg profit", compact(stats.averageProfit()), x, y + 30, 0xFF55FFFF);
-		row(graphics, "Chests", Long.toString(stats.chests), x, y + 40, 0xFFFFFFFF);
-		row(graphics, "Kismets", stats.kismets + (stats.totalKismetCost > 0 ? " (-" + compact(stats.totalKismetCost) + ")" : ""), x, y + 50, 0xFFFF55FF);
+
+		y += 3;
+		graphics.fill(left, y, right, y + 1, 0xFF3A3F4A);
+		y += 5;
+		row(graphics, "Chests", Long.toString(stats.chests), left, right, y, 0xFFFFFFFF);
+		row(graphics, "Chest cost", (stats.totalChestCost > 0 ? "-" : "") + compact(stats.totalChestCost), left, right, y + 11, 0xFFFF6B6B);
+		row(graphics, "Kismets (" + stats.kismets + ")", (stats.totalKismetCost > 0 ? "-" : "") + compact(stats.totalKismetCost), left, right, y + 22, 0xFFFF7BE5);
+		y += 36;
+
+		boolean gain = stats.totalProfit >= 0;
+		graphics.fill(x + 3, y, x + PANEL_WIDTH - 3, y + 15, gain ? 0xFF16361F : 0xFF3D1719);
+		row(graphics, "Profit", compact(stats.totalProfit), left, right, y + 4, gain ? 0xFF6CF08A : 0xFFFF6B6B);
+		y += 20;
+		row(graphics, "Avg per run", compact(stats.averageProfit()), left, right, y, 0xFF6FE3F5);
 	}
 
-	private static void row(GuiGraphicsExtractor graphics, String label, String value, int x, int y, int color) {
+	private static void row(GuiGraphicsExtractor graphics, String label, String value, int left, int right, int y, int color) {
+		graphics.text(Minecraft.getInstance().font, label, left, y, 0xFFB8B8B8);
+		right(graphics, value, right, y, color);
+	}
+
+	private static void right(GuiGraphicsExtractor graphics, String text, int right, int y, int color) {
 		var font = Minecraft.getInstance().font;
-		graphics.text(font, label, x, y, 0xFFAAAAAA);
-		graphics.text(font, value, x + 70, y, color);
+		graphics.text(font, text, right - font.width(text), y, color);
+	}
+
+	/** Same colours SkyBlock uses for item rarities. */
+	private static int rarityColor(String id) {
+		if (id.startsWith("ESSENCE_")) return 0xFFD9A6FF;
+		if (id.startsWith("ENCHANTMENT_")) return 0xFF7FD4FF;
+		return switch (ITEM_TIERS.getOrDefault(id, "COMMON")) {
+			case "UNCOMMON" -> 0xFF55FF55;
+			case "RARE" -> 0xFF5555FF;
+			case "EPIC" -> 0xFFC24BD6;
+			case "LEGENDARY" -> 0xFFFFAA00;
+			case "MYTHIC" -> 0xFFFF55FF;
+			default -> 0xFFFFFFFF;
+		};
 	}
 
 	private static String compact(long amount) {
@@ -365,6 +398,7 @@ public final class ChestTracker {
 			for (JsonElement element : body.getAsJsonArray("items")) {
 				JsonObject item = element.getAsJsonObject();
 				ITEM_IDS.putIfAbsent(clean(item.get("name").getAsString()).toLowerCase(Locale.ROOT), item.get("id").getAsString());
+				if (item.has("tier")) ITEM_TIERS.put(item.get("id").getAsString(), item.get("tier").getAsString());
 			}
 		}).exceptionally(error -> null);
 	}
